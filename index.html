@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="te-IN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Chinna Pani</title>
+<style>body{font:16px system-ui;max-width:700px;margin:auto;padding:16px}h1{background:#ffd60a;padding:10px}input,textarea,button{font:inherit;padding:8px;margin:4px 0;max-width:100%}form{display:grid}article{border-bottom:1px solid #ccc;padding:8px 0;white-space:pre-wrap}</style></head><body>
+<h1>Chinna Pani</h1>
+<div id="login">
+ <input id="phone" placeholder="10 ankela mobile number" inputmode="numeric" maxlength="10">
+ <button id="send">OTP pampandi</button><br>
+ <input id="otp" placeholder="OTP" inputmode="numeric" maxlength="6">
+ <button id="verify">Login</button>
+ <div id="captcha"></div>
+</div>
+<button id="logout" hidden>Logout</button>
+<form id="f" hidden>
+ <input name="title" placeholder="Title" maxlength="80" required>
+ <input name="city" placeholder="City" maxlength="40" required>
+ <textarea name="details" placeholder="Vivaralu, contact" maxlength="600" required></textarea>
+ <button>Ad post cheyandi</button>
+</form>
+<p id="msg"></p><div id="list"></div>
+<script type="module">
+import {initializeApp} from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
+import {getAuth,RecaptchaVerifier,signInWithPhoneNumber,onAuthStateChanged,signOut} from "https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js";
+import {getFirestore,collection,addDoc,deleteDoc,doc,query,orderBy,limit,onSnapshot,serverTimestamp} from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
+
+// Firebase console > Project settings nunchi mee config ikkada pettandi
+const app=initializeApp({apiKey:"AIzaSyCcZDHw8-dMo4qlS-4zut56k2fhq3_0tH8",authDomain:"chinna-pani.firebaseapp.com",projectId:"chinna-pani",storageBucket:"chinna-pani.firebasestorage.app",messagingSenderId:"1047867947134",appId:"1:1047867947134:web:47cc3074afa7970d08c02f"});
+const auth=getAuth(app),db=getFirestore(app),$=id=>document.getElementById(id);
+const say=t=>$('msg').textContent=t;
+const captcha=new RecaptchaVerifier(auth,'captcha',{size:'invisible'});
+let confirmation,user,docs=[];
+
+$('send').onclick=async()=>{
+ const n=$('phone').value.trim();
+ if(!/^[6-9]\d{9}$/.test(n))return say('Sariaina number ivvandi.');
+ try{confirmation=await signInWithPhoneNumber(auth,'+91'+n,captcha);say('OTP pampamu.')}
+ catch(e){say('OTP vellaledu: '+e.code)}
+};
+$('verify').onclick=async()=>{
+ if(!confirmation)return say('Mundu OTP pampandi.');
+ try{await confirmation.confirm($('otp').value.trim());say('')}catch(e){say('OTP tappu.')}
+};
+$('logout').onclick=()=>signOut(auth);
+onAuthStateChanged(auth,u=>{user=u;$('login').hidden=!!u;$('logout').hidden=$('f').hidden=!u;render()});
+
+$('f').onsubmit=async e=>{
+ e.preventDefault();
+ try{await addDoc(collection(db,'ads'),{...Object.fromEntries(new FormData(e.target)),uid:user.uid,at:serverTimestamp()});e.target.reset();say('Ad post ayyindi.')}
+ catch(x){say('Post avvaledu: '+x.code)}
+};
+function render(){
+ $('list').textContent='';
+ docs.forEach(d=>{const a=d.data(),x=document.createElement('article');
+  x.textContent=`${a.title} (${a.city})\n${a.details}\n`;
+  if(user&&a.uid===user.uid){const b=document.createElement('button');b.textContent='Delete';
+   b.onclick=()=>{if(confirm('Delete cheyala?'))deleteDoc(doc(db,'ads',d.id))};x.append(b)}
+  $('list').append(x)});
+}
+onSnapshot(query(collection(db,'ads'),orderBy('at','desc'),limit(50)),s=>{docs=s.docs;render()},e=>say('Ads load avvaledu: '+e.code));
+</script></body></html>
