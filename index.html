@@ -1,28 +1,60 @@
 <!doctype html>
 <html lang="te-IN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Chinna Pani</title>
-<style>[hidden]{display:none!important}body{font:16px system-ui;max-width:700px;margin:auto;padding:16px}h1{background:#ffd60a;padding:10px}input,textarea,button{font:inherit;padding:8px;margin:4px 0;max-width:100%}form{display:grid}article{border-bottom:1px solid #ccc;padding:8px 0;white-space:pre-wrap}</style></head><body>
-<h1>Chinna Pani</h1>
-<div id="login">
- <button id="google">Google tho Login</button>
-</div>
-<button id="logout" hidden>Logout</button>
-<form id="f" hidden>
- <input name="title" placeholder="Title" maxlength="80" required>
+<style>
+[hidden]{display:none!important}
+*{box-sizing:border-box}
+body{font:16px system-ui,sans-serif;margin:0;background:#f4f4f1;color:#1c1c1c}
+header{background:#ffd60a;padding:14px 16px}
+header div{max-width:700px;margin:auto;display:flex;justify-content:space-between;align-items:center;gap:8px}
+h1{margin:0;font-size:24px}
+main{max-width:700px;margin:auto;padding:12px 16px}
+input,textarea,select,button{font:inherit;padding:11px;border:1px solid #ccc;border-radius:8px;background:#fff;color:inherit;width:100%}
+button{cursor:pointer;font-weight:600;width:auto}
+.primary{background:#1c1c1c;color:#fff;border-color:#1c1c1c}
+.card{background:#fff;border:1px solid #e2e2dc;border-radius:12px;padding:14px;margin:12px 0;overflow-wrap:anywhere}
+form{display:grid;gap:8px}
+form .primary{width:100%}
+small{color:#666}
+.filters{display:grid;grid-template-columns:2fr 1fr;gap:8px}
+.card h3{margin:0 0 4px}
+.card p{white-space:pre-wrap;margin:8px 0}
+.card img{display:block;width:100%;max-height:320px;object-fit:contain;border-radius:8px;margin-bottom:8px}
+.actions{display:flex;flex-wrap:wrap;gap:8px}
+.actions a,.actions button{padding:9px 16px;border-radius:8px;text-decoration:none;font-weight:600}
+.call{background:#0b57d0;color:#fff}
+.wa{background:#146c2e;color:#fff}
+</style></head><body>
+<header><div><h1>Chinna Pani</h1>
+<span id="login"><button id="google" class="primary">Google Login</button></span>
+<button id="logout" hidden>Logout</button></div></header>
+<main>
+<p id="msg" role="status"></p>
+<form id="f" class="card" hidden>
+ <input name="title" placeholder="Title (e.g. Painter kavali)" maxlength="80" required>
  <input name="city" placeholder="City" maxlength="40" required>
- <textarea name="details" placeholder="Vivaralu, contact" maxlength="600" required></textarea>
- <button>Ad post cheyandi</button>
+ <textarea name="details" placeholder="Vivaralu" maxlength="600" rows="3" required></textarea>
+ <input name="phone" type="tel" inputmode="numeric" placeholder="Mobile number (10 ankelu)" maxlength="10" required>
+ <label>Photo (optional)<input id="photo" type="file" accept="image/*"></label>
+ <small>Mee number, photo andariki kanipistayi.</small>
+ <button id="post" class="primary">Ad post cheyandi</button>
 </form>
-<p id="msg"></p><div id="list"></div>
+<div class="filters">
+ <input id="search" type="search" placeholder="Search...">
+ <select id="city" aria-label="City"><option value="">Anni cities</option></select>
+</div>
+<div id="list"></div>
+</main>
 <script type="module">
 import {initializeApp} from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
 import {getAuth,GoogleAuthProvider,signInWithPopup,onAuthStateChanged,signOut} from "https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js";
 import {getFirestore,collection,addDoc,deleteDoc,doc,query,orderBy,limit,onSnapshot,serverTimestamp} from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
 
-// Firebase console > Project settings nunchi mee config ikkada pettandi
 const app=initializeApp({apiKey:"AIzaSyCcZDHw8-dMo4qlS-4zut56k2fhq3_0tH8",authDomain:"chinna-pani.firebaseapp.com",projectId:"chinna-pani",storageBucket:"chinna-pani.firebasestorage.app",messagingSenderId:"1047867947134",appId:"1:1047867947134:web:47cc3074afa7970d08c02f"});
 const auth=getAuth(app),db=getFirestore(app),$=id=>document.getElementById(id);
 const say=t=>$('msg').textContent=t;
+const el=(tag,text,cls)=>{const e=document.createElement(tag);if(text)e.textContent=text;if(cls)e.className=cls;return e};
+const key=s=>String(s||'').trim().toLowerCase();
 let user,docs=[];
 
 $('google').onclick=async()=>{
@@ -32,19 +64,63 @@ $('google').onclick=async()=>{
 $('logout').onclick=()=>signOut(auth);
 onAuthStateChanged(auth,u=>{user=u;$('login').hidden=!!u;$('logout').hidden=$('f').hidden=!u;render()});
 
+// Photo ni chinnaga chesi text ga marustundi
+async function shrink(file){
+ const img=new Image(),url=URL.createObjectURL(file);
+ try{img.src=url;await img.decode()}finally{URL.revokeObjectURL(url)}
+ for(let size=800,q=.7;size>=200;size*=.8,q=Math.max(.4,q-.1)){
+  const k=Math.min(1,size/Math.max(img.width,img.height)),c=document.createElement('canvas');
+  c.width=Math.max(1,Math.round(img.width*k));c.height=Math.max(1,Math.round(img.height*k));
+  const g=c.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,c.width,c.height);g.drawImage(img,0,0,c.width,c.height);
+  const data=c.toDataURL('image/jpeg',q);
+  if(data.length<150000)return data;
+ }
+ throw new Error('big');
+}
+
 $('f').onsubmit=async e=>{
  e.preventDefault();
  if(!user)return say('Mundu login avvandi.');
- try{await addDoc(collection(db,'ads'),{...Object.fromEntries(new FormData(e.target)),uid:user.uid,at:serverTimestamp()});e.target.reset();say('Ad post ayyindi.')}
- catch(x){say('Post avvaledu: '+x.code)}
+ const form=e.target,a=Object.fromEntries(new FormData(form));
+ if(!/^[6-9]\d{9}$/.test(a.phone))return say('Sariaina mobile number ivvandi.');
+ $('post').disabled=true;say('Post avutondi...');
+ try{
+  const file=$('photo').files[0];
+  if(file){try{a.photo=await shrink(file)}catch{say('Ee photo pani cheyaledu. Vere photo try cheyandi.');return}}
+  await addDoc(collection(db,'ads'),{...a,uid:user.uid,at:serverTimestamp()});
+  form.reset();say('Ad post ayyindi.');
+ }catch(x){say('Post avvaledu: '+x.code)}
+ finally{$('post').disabled=false}
 };
-function render(){
- $('list').textContent='';
- docs.forEach(d=>{const a=d.data(),x=document.createElement('article');
-  x.textContent=`${a.title} (${a.city})\n${a.details}\n`;
-  if(user&&a.uid===user.uid){const b=document.createElement('button');b.textContent='Delete';
-   b.onclick=()=>{if(confirm('Delete cheyala?'))deleteDoc(doc(db,'ads',d.id))};x.append(b)}
-  $('list').append(x)});
+
+function cities(){
+ const sel=$('city'),old=sel.value,m=new Map();
+ docs.forEach(d=>{const c=d.data().city;if(key(c))m.set(key(c),String(c).trim())});
+ sel.replaceChildren(new Option('Anni cities',''),...[...m].sort().map(([v,t])=>new Option(t,v)));
+ sel.value=m.has(old)?old:'';
 }
-onSnapshot(query(collection(db,'ads'),orderBy('at','desc'),limit(50)),s=>{docs=s.docs;render()},e=>say('Ads load avvaledu: '+e.code));
+
+function render(){
+ const q=key($('search').value),city=$('city').value,list=$('list');
+ list.textContent='';
+ docs.forEach(d=>{const a=d.data();
+  if(city&&key(a.city)!==city)return;
+  if(q&&!key(`${a.title} ${a.city} ${a.details}`).includes(q))return;
+  const x=el('article','','card');
+  if(String(a.photo||'').startsWith('data:image/jpeg;base64,')){const i=el('img');i.src=a.photo;i.alt=a.title;i.loading='lazy';x.append(i)}
+  x.append(el('h3',a.title),el('small',a.city),el('p',a.details));
+  const row=el('div','','actions');
+  if(/^[6-9]\d{9}$/.test(a.phone)){
+   const call=el('a','Call','call');call.href='tel:+91'+a.phone;
+   const wa=el('a','WhatsApp','wa');wa.href='https://wa.me/91'+a.phone;wa.target='_blank';wa.rel='noopener';
+   row.append(call,wa);
+  }
+  if(user&&a.uid===user.uid){const b=el('button','Delete');
+   b.onclick=()=>{if(confirm('Delete cheyala?'))deleteDoc(doc(db,'ads',d.id)).catch(x=>say('Delete avvaledu: '+x.code))};row.append(b)}
+  x.append(row);list.append(x)});
+ if(!list.children.length)list.append(el('p','Ads levu.'));
+}
+$('search').oninput=render;
+$('city').onchange=render;
+onSnapshot(query(collection(db,'ads'),orderBy('at','desc'),limit(30)),s=>{docs=s.docs;cities();render()},e=>say('Ads load avvaledu: '+e.code));
 </script></body></html>
