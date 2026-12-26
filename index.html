@@ -4,11 +4,7 @@
 <style>[hidden]{display:none!important}body{font:16px system-ui;max-width:700px;margin:auto;padding:16px}h1{background:#ffd60a;padding:10px}input,textarea,button{font:inherit;padding:8px;margin:4px 0;max-width:100%}form{display:grid}article{border-bottom:1px solid #ccc;padding:8px 0;white-space:pre-wrap}</style></head><body>
 <h1>Chinna Pani</h1>
 <div id="login">
- <input id="phone" placeholder="10 ankela mobile number" inputmode="numeric" maxlength="10">
- <button id="send">OTP pampandi</button><br>
- <input id="otp" placeholder="OTP" inputmode="numeric" maxlength="6">
- <button id="verify">Login</button>
- <div id="captcha"></div>
+ <button id="google">Google tho Login</button>
 </div>
 <button id="logout" hidden>Logout</button>
 <form id="f" hidden>
@@ -20,25 +16,18 @@
 <p id="msg"></p><div id="list"></div>
 <script type="module">
 import {initializeApp} from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
-import {getAuth,RecaptchaVerifier,signInWithPhoneNumber,onAuthStateChanged,signOut} from "https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js";
+import {getAuth,GoogleAuthProvider,signInWithPopup,onAuthStateChanged,signOut} from "https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js";
 import {getFirestore,collection,addDoc,deleteDoc,doc,query,orderBy,limit,onSnapshot,serverTimestamp} from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
 
 // Firebase console > Project settings nunchi mee config ikkada pettandi
 const app=initializeApp({apiKey:"AIzaSyCcZDHw8-dMo4qlS-4zut56k2fhq3_0tH8",authDomain:"chinna-pani.firebaseapp.com",projectId:"chinna-pani",storageBucket:"chinna-pani.firebasestorage.app",messagingSenderId:"1047867947134",appId:"1:1047867947134:web:47cc3074afa7970d08c02f"});
 const auth=getAuth(app),db=getFirestore(app),$=id=>document.getElementById(id);
 const say=t=>$('msg').textContent=t;
-const captcha=new RecaptchaVerifier(auth,'captcha',{size:'invisible'});
-let confirmation,user,docs=[];
+let user,docs=[];
 
-$('send').onclick=async()=>{
- const n=$('phone').value.trim();
- if(!/^[6-9]\d{9}$/.test(n))return say('Sariaina number ivvandi.');
- try{confirmation=await signInWithPhoneNumber(auth,'+91'+n,captcha);say('OTP pampamu.')}
- catch(e){say('OTP vellaledu: '+e.code)}
-};
-$('verify').onclick=async()=>{
- if(!confirmation)return say('Mundu OTP pampandi.');
- try{await confirmation.confirm($('otp').value.trim());say('')}catch(e){say('OTP tappu.')}
+$('google').onclick=async()=>{
+ try{await signInWithPopup(auth,new GoogleAuthProvider());say('')}
+ catch(e){say('Login avvaledu: '+e.code)}
 };
 $('logout').onclick=()=>signOut(auth);
 onAuthStateChanged(auth,u=>{user=u;$('login').hidden=!!u;$('logout').hidden=$('f').hidden=!u;render()});
