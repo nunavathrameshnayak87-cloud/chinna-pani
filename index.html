@@ -16,7 +16,8 @@ button{cursor:pointer;font-weight:600;width:auto}
 form{display:grid;gap:8px}
 form .primary{width:100%}
 small{color:#666}
-.filters{display:grid;grid-template-columns:2fr 1fr;gap:8px}
+.filters{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+#search{grid-column:1/-1}
 .card h3{margin:0 0 4px}
 .card p{white-space:pre-wrap;margin:8px 0}
 .card img{display:block;width:100%;max-height:320px;object-fit:contain;border-radius:8px;margin-bottom:8px}
@@ -32,6 +33,7 @@ small{color:#666}
 <p id="msg" role="status"></p>
 <form id="f" class="card" hidden>
  <input name="title" placeholder="Title (e.g. Painter kavali)" maxlength="80" required>
+ <select name="category" id="category" aria-label="Category" required><option value="">Category select cheyandi</option></select>
  <input name="city" placeholder="City" maxlength="40" required>
  <textarea name="details" placeholder="Vivaralu" maxlength="600" rows="3" required></textarea>
  <input name="phone" type="tel" inputmode="numeric" placeholder="Mobile number (10 ankelu)" maxlength="10" required>
@@ -41,6 +43,7 @@ small{color:#666}
 </form>
 <div class="filters">
  <input id="search" type="search" placeholder="Search...">
+ <select id="cat" aria-label="Category"><option value="">Anni categories</option></select>
  <select id="city" aria-label="City"><option value="">Anni cities</option></select>
 </div>
 <div id="list"></div>
@@ -56,6 +59,8 @@ const say=t=>$('msg').textContent=t;
 const el=(tag,text,cls)=>{const e=document.createElement(tag);if(text)e.textContent=text;if(cls)e.className=cls;return e};
 const key=s=>String(s||'').trim().toLowerCase();
 let user,docs=[];
+const cats=['Painter','Electrician','Plumber','Driver','Carpenter','Mason','Cook','House cleaning','Other'];
+for(const id of ['category','cat'])cats.forEach(c=>$(id).add(new Option(c,c)));
 
 $('google').onclick=async()=>{
  try{await signInWithPopup(auth,new GoogleAuthProvider());say('')}
@@ -101,14 +106,15 @@ function cities(){
 }
 
 function render(){
- const q=key($('search').value),city=$('city').value,list=$('list');
+ const q=key($('search').value),city=$('city').value,cat=$('cat').value,list=$('list');
  list.textContent='';
  docs.forEach(d=>{const a=d.data();
+  if(cat&&a.category!==cat)return;
   if(city&&key(a.city)!==city)return;
-  if(q&&!key(`${a.title} ${a.city} ${a.details}`).includes(q))return;
+  if(q&&!key(`${a.title} ${a.category||''} ${a.city} ${a.details}`).includes(q))return;
   const x=el('article','','card');
   if(String(a.photo||'').startsWith('data:image/jpeg;base64,')){const i=el('img');i.src=a.photo;i.alt=a.title;i.loading='lazy';x.append(i)}
-  x.append(el('h3',a.title),el('small',a.city),el('p',a.details));
+  x.append(el('h3',a.title),el('small',[a.category,a.city].filter(Boolean).join(' • ')),el('p',a.details));
   const row=el('div','','actions');
   if(/^[6-9]\d{9}$/.test(a.phone)){
    const call=el('a','Call','call');call.href='tel:+91'+a.phone;
@@ -121,6 +127,6 @@ function render(){
  if(!list.children.length)list.append(el('p','Ads levu.'));
 }
 $('search').oninput=render;
-$('city').onchange=render;
+$('city').onchange=$('cat').onchange=render;
 onSnapshot(query(collection(db,'ads'),orderBy('at','desc'),limit(30)),s=>{docs=s.docs;cities();render()},e=>say('Ads load avvaledu: '+e.code));
 </script></body></html>
