@@ -1,21 +1,26 @@
 <!doctype html>
-<html lang="te-IN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<html lang="en-IN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Chinna Pani</title>
 <style>
 [hidden]{display:none!important}
 *{box-sizing:border-box}
 body{font:16px system-ui,sans-serif;margin:0;background:#f4f4f1;color:#1c1c1c}
 header{background:#ffd60a;padding:14px 16px}
-header div{max-width:700px;margin:auto;display:flex;justify-content:space-between;align-items:center;gap:8px}
+header div{max-width:700px;margin:auto;display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px}
 h1{margin:0;font-size:24px}
+h1 a{color:inherit;text-decoration:none}
+header nav{display:flex;gap:8px}
 main{max-width:700px;margin:auto;padding:12px 16px}
 input,textarea,select,button{font:inherit;padding:11px;border:1px solid #ccc;border-radius:8px;background:#fff;color:inherit;width:100%}
 button{cursor:pointer;font-weight:600;width:auto}
+input[type=checkbox]{width:auto;margin-right:8px}
 .primary{background:#1c1c1c;color:#fff;border-color:#1c1c1c}
 .card{background:#fff;border:1px solid #e2e2dc;border-radius:12px;padding:14px;margin:12px 0;overflow-wrap:anywhere}
 form{display:grid;gap:8px}
 form .primary{width:100%}
 small{color:#666}
+.tiles{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.tiles a{background:#fff;border:1px solid #e2e2dc;border-radius:12px;padding:18px 12px;text-decoration:none;color:inherit;font-weight:600;text-align:center}
 .filters{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 #search{grid-column:1/-1}
 .card h3{margin:0 0 4px}
@@ -26,66 +31,121 @@ small{color:#666}
 .call{background:#0b57d0;color:#fff}
 .wa{background:#146c2e;color:#fff}
 .back{width:100%;margin:12px 0}
-header nav{display:flex;gap:8px}
+footer{text-align:center;padding:16px}
+footer a{margin:0 10px;color:inherit}
 </style></head><body>
-<header><div><h1>Chinna Pani</h1>
-<span id="login"><button id="google" class="primary">Google Login</button></span>
-<nav><button id="dashbtn" hidden>Na Dashboard</button><button id="logout" hidden>Logout</button></nav></div></header>
+<header><div><h1><a href="#">Chinna Pani</a></h1>
+<nav><button id="google" class="primary">Sign in with Google</button><button id="dashbtn" hidden>My Account</button><button id="logout" hidden>Logout</button></nav></div></header>
 <main>
 <p id="msg" role="status"></p>
+
 <section id="home">
-<form id="f" class="card" hidden>
- <input name="title" placeholder="Title (e.g. Painter kavali)" maxlength="80" required>
- <select name="category" id="category" aria-label="Category" required><option value="">Category select cheyandi</option></select>
- <input name="city" placeholder="City" maxlength="40" required>
- <textarea name="details" placeholder="Vivaralu" maxlength="600" rows="3" required></textarea>
- <input name="phone" type="tel" inputmode="numeric" placeholder="Mobile number (10 ankelu)" maxlength="10" required>
- <label>Photo (optional)<input id="photo" type="file" accept="image/*"></label>
- <small>Mee number, photo andariki kanipistayi.</small>
- <button id="post" class="primary">Ad post cheyandi</button>
-</form>
-<div class="filters">
- <input id="search" type="search" placeholder="Search...">
- <select id="cat" aria-label="Category"><option value="">Anni categories</option></select>
- <select id="city" aria-label="City"><option value="">Anni cities</option></select>
-</div>
-<div id="list"></div>
+ <h2>Dashboard</h2>
+ <div id="tiles" class="tiles"></div>
 </section>
+
+<section id="browse" hidden>
+ <h2 id="heading"></h2>
+ <p id="hint">Sign in with Google to post an ad.</p>
+ <form id="f" class="card" hidden>
+  <input name="title" placeholder="Title" maxlength="80" required>
+  <select name="category" id="category" aria-label="Category" required></select>
+  <input name="city" placeholder="City" maxlength="40" required>
+  <textarea name="details" placeholder="Details (price, timings, etc.)" maxlength="600" rows="3" required></textarea>
+  <input name="phone" type="tel" inputmode="numeric" placeholder="10-digit mobile number" maxlength="10" required>
+  <label>Photo (optional)<input id="photo" type="file" accept="image/*"></label>
+  <small>Your phone number and photo will be visible to everyone.</small>
+  <label><input type="checkbox" id="agree" required>I am 18 or older and I accept the <a href="#rules">site rules</a>.</label>
+  <button id="post" class="primary">Post Ad</button>
+ </form>
+ <div class="filters">
+  <input id="search" type="search" placeholder="Search...">
+  <select id="cat" aria-label="Category"></select>
+  <select id="city" aria-label="City"><option value="">All cities</option></select>
+ </div>
+ <div id="list"></div>
+</section>
+
 <section id="dash" hidden>
- <h2>Na posts</h2>
- <div id="mine"></div>
- <h2>Nenu click chesina ads</h2>
- <div id="seen"></div>
- <button id="back" class="primary back">← Venakki</button>
+ <h2>My posts</h2><div id="mine"></div>
+ <h2>Ads I clicked</h2><div id="seen"></div>
 </section>
+
+<section id="rules" class="card" hidden>
+ <h2>Site Rules</h2>
+ <ol>
+  <li>You must be 18 or older to post an ad.</li>
+  <li>No sexual services, escort ads, paid companionship or explicit content.</li>
+  <li>No ads involving anyone under 18 in dating or friendship sections.</li>
+  <li>No drugs, weapons, stolen goods, gambling or other illegal items or services.</li>
+  <li>No fake jobs, and never ask applicants to pay a fee.</li>
+  <li>No hate, harassment or discrimination.</li>
+  <li>Post only your own phone number and photos you have the right to use.</li>
+  <li>Ads that break these rules may be removed without notice.</li>
+ </ol>
+ <h3>Stay safe</h3>
+ <ul>
+  <li>Never share OTPs, passwords or bank details.</li>
+  <li>Do not pay in advance for a job, house or product you have not seen.</li>
+  <li>Meet strangers only in public places and tell someone you trust.</li>
+ </ul>
+ <h3>Privacy</h3>
+ <p>Your ad, including your phone number and photo, is public. You can delete your ad from My Account. Chinna Pani does not verify users or ads.</p>
+</section>
+
+<section id="contact" class="card" hidden>
+ <h2>Contact Us</h2>
+ <p>To report an ad or ask for help, contact us.</p>
+ <p id="contactinfo">Contact details coming soon.</p>
+</section>
+
+<button id="back" class="primary back" hidden>← Back</button>
 </main>
+<footer><a href="#rules">Rules</a><a href="#contact">Contact Us</a></footer>
+
 <script type="module">
 import {initializeApp} from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
 import {getAuth,GoogleAuthProvider,signInWithPopup,onAuthStateChanged,signOut} from "https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js";
 import {getFirestore,collection,addDoc,deleteDoc,doc,getDoc,where,query,orderBy,limit,onSnapshot,serverTimestamp} from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
+
+// Put your contact email between the quotes
+const CONTACT_EMAIL='';
 
 const app=initializeApp({apiKey:"AIzaSyCcZDHw8-dMo4qlS-4zut56k2fhq3_0tH8",authDomain:"chinna-pani.firebaseapp.com",projectId:"chinna-pani",storageBucket:"chinna-pani.firebasestorage.app",messagingSenderId:"1047867947134",appId:"1:1047867947134:web:47cc3074afa7970d08c02f"});
 const auth=getAuth(app),db=getFirestore(app),$=id=>document.getElementById(id);
 const say=t=>$('msg').textContent=t;
 const el=(tag,text,cls)=>{const e=document.createElement(tag);if(text)e.textContent=text;if(cls)e.className=cls;return e};
 const key=s=>String(s||'').trim().toLowerCase();
-let user,docs=[],mine=[],stopMine,fromHome=false,dashRun=0;
-const cats=['Painter','Electrician','Plumber','Driver','Carpenter','Mason','Cook','House cleaning','Other'];
-for(const id of ['category','cat'])cats.forEach(c=>$(id).add(new Option(c,c)));
+
+// [id, name, categories]
+const SECTIONS=[
+ ['work','🛠️ Small Work',['Painter','Electrician','Plumber','Driver','Carpenter','Mason','Cook','House cleaning','Other']],
+ ['services','💼 Personal Services',['Tutoring','Beauty & Salon','Tailoring','Repairs','Events & Photography','Other services']],
+ ['jobs','📋 Jobs',['Full-time job','Part-time job','Work from home','Job wanted']],
+ ['sell','🛒 Buy & Sell',['Mobiles & Electronics','Vehicles','Furniture','Clothing','Other products']],
+ ['rent','🏠 House Rentals',['House for rent','Room / PG','Shop for rent','Rental wanted']],
+ ['friends','💬 Friends',['Online friends','Activity partner']],
+ ['dating','❤️ Dating (18+)',['Long-term relationship','Short-term relationship']]
+];
+let user,docs=[],mine=[],stopMine,dashRun=0,section,depth=0;
+
+for(const [id,name] of [...SECTIONS,['rules','📜 Rules'],['contact','📞 Contact Us']]){
+ const a=el('a',name);a.href='#'+id;$('tiles').append(a);
+}
+if(CONTACT_EMAIL){const a=el('a',CONTACT_EMAIL);a.href='mailto:'+CONTACT_EMAIL;$('contactinfo').replaceChildren(a)}
 
 $('google').onclick=async()=>{
  try{await signInWithPopup(auth,new GoogleAuthProvider());say('')}
- catch(e){say('Login avvaledu: '+e.code)}
+ catch(e){say('Sign-in failed: '+e.code)}
 };
 $('logout').onclick=()=>signOut(auth);
-onAuthStateChanged(auth,u=>{user=u;$('login').hidden=!!u;$('dashbtn').hidden=$('logout').hidden=$('f').hidden=!u;
+onAuthStateChanged(auth,u=>{user=u;$('google').hidden=$('hint').hidden=!!u;$('dashbtn').hidden=$('logout').hidden=$('f').hidden=!u;
  if(stopMine)stopMine();stopMine=null;mine=[];
  if(u)stopMine=onSnapshot(query(collection(db,'ads'),where('uid','==',u.uid)),s=>{
   mine=[...s.docs].sort((a,b)=>(b.data().at?.seconds??Infinity)-(a.data().at?.seconds??Infinity));renderDash()
- },e=>say('Mee ads load avvaledu: '+e.code));
+ },e=>say('Could not load your ads: '+e.code));
  render();route()});
 
-// Photo ni chinnaga chesi text ga marustundi
 async function shrink(file){
  const img=new Image(),url=URL.createObjectURL(file);
  try{img.src=url;await img.decode()}finally{URL.revokeObjectURL(url)}
@@ -101,27 +161,19 @@ async function shrink(file){
 
 $('f').onsubmit=async e=>{
  e.preventDefault();
- if(!user)return say('Mundu login avvandi.');
+ if(!user)return say('Please sign in first.');
  const form=e.target,a=Object.fromEntries(new FormData(form));
- if(!/^[6-9]\d{9}$/.test(a.phone))return say('Sariaina mobile number ivvandi.');
- $('post').disabled=true;say('Post avutondi...');
+ if(!/^[6-9]\d{9}$/.test(a.phone))return say('Enter a valid 10-digit mobile number.');
+ $('post').disabled=true;say('Posting...');
  try{
   const file=$('photo').files[0];
-  if(file){try{a.photo=await shrink(file)}catch{say('Ee photo pani cheyaledu. Vere photo try cheyandi.');return}}
+  if(file){try{a.photo=await shrink(file)}catch{say('This photo could not be used. Try another one.');return}}
   await addDoc(collection(db,'ads'),{...a,uid:user.uid,at:serverTimestamp()});
-  form.reset();say('Ad post ayyindi.');
- }catch(x){say('Post avvaledu: '+x.code)}
+  form.reset();say('Your ad is posted.');
+ }catch(x){say('Could not post: '+x.code)}
  finally{$('post').disabled=false}
 };
 
-function cities(){
- const sel=$('city'),old=sel.value,m=new Map();
- docs.forEach(d=>{const c=d.data().city;if(key(c))m.set(key(c),String(c).trim())});
- sel.replaceChildren(new Option('Anni cities',''),...[...m].sort().map(([v,t])=>new Option(t,v)));
- sel.value=m.has(old)?old:'';
-}
-
-// Click chesina ads ee phone/browser lone save avutayi
 const seenKey=()=>'seen_'+user.uid;
 function getSeen(){try{return JSON.parse(localStorage.getItem(seenKey()))||[]}catch{return[]}}
 function markSeen(id){
@@ -140,44 +192,62 @@ function card(d){
   row.append(call,wa);
  }
  if(user&&a.uid===user.uid){const b=el('button','Delete');
-  b.onclick=()=>{if(confirm('Delete cheyala?'))deleteDoc(doc(db,'ads',d.id)).catch(x=>say('Delete avvaledu: '+x.code))};row.append(b)}
+  b.onclick=()=>{if(confirm('Delete this ad?'))deleteDoc(doc(db,'ads',d.id)).catch(x=>say('Could not delete: '+x.code))};row.append(b)}
  x.onclick=e=>{if(!e.target.closest('button'))markSeen(d.id)};
  x.append(row);return x;
 }
 
+function cities(){
+ const sel=$('city'),old=sel.value,m=new Map();
+ docs.forEach(d=>{const c=d.data().city;if(key(c))m.set(key(c),String(c).trim())});
+ sel.replaceChildren(new Option('All cities',''),...[...m].sort().map(([v,t])=>new Option(t,v)));
+ sel.value=m.has(old)?old:'';
+}
+
 function render(){
+ if(!section)return;
  const q=key($('search').value),city=$('city').value,cat=$('cat').value,list=$('list');
  list.textContent='';
  docs.forEach(d=>{const a=d.data();
-  if(cat&&a.category!==cat)return;
+  if(!section[2].includes(a.category||'Other'))return;
+  if(cat&&(a.category||'Other')!==cat)return;
   if(city&&key(a.city)!==city)return;
   if(q&&!key(`${a.title} ${a.category||''} ${a.city} ${a.details}`).includes(q))return;
   list.append(card(d))});
- if(!list.children.length)list.append(el('p','Ads levu.'));
+ if(!list.children.length)list.append(el('p','No ads yet.'));
 }
 
 async function renderDash(){
  const run=++dashRun;
  if(!user||$('dash').hidden)return;
- $('mine').replaceChildren(...(mine.length?mine.map(card):[el('p','Meeru inka ads pettaledu.')]));
+ $('mine').replaceChildren(...(mine.length?mine.map(card):[el('p','You have not posted any ads yet.')]));
  let found=[];
  try{found=(await Promise.all(getSeen().map(id=>getDoc(doc(db,'ads',id))))).filter(d=>d.exists())}
- catch(e){say('Ads load avvaledu: '+e.code)}
+ catch(e){say('Could not load ads: '+e.code)}
  if(run!==dashRun)return;
- $('seen').replaceChildren(...(found.length?found.map(card):[el('p','Inka ye ad click cheyaledu.')]));
+ $('seen').replaceChildren(...(found.length?found.map(card):[el('p','You have not clicked any ads yet.')]));
 }
 
-// Dashboard, home madhya maradam (phone back button kuda pani chestundi)
 function route(){
- const dash=!!user&&location.hash==='#dashboard';
- $('dash').hidden=!dash;$('home').hidden=dash;say('');
- if(dash){scrollTo(0,0);renderDash()}
+ const h=location.hash.slice(1),next=SECTIONS.find(s=>s[0]===h);
+ const page=next?'browse':h==='dashboard'&&user?'dash':h==='rules'||h==='contact'?h:'home';
+ for(const id of ['home','browse','dash','rules','contact'])$(id).hidden=id!==page;
+ $('back').hidden=page==='home';say('');
+ if(next&&next!==section){
+  section=next;$('heading').textContent=next[1];$('f').reset();$('search').value='';
+  $('category').replaceChildren(new Option('Select category',''),...next[2].map(c=>new Option(c,c)));
+  $('cat').replaceChildren(new Option('All categories',''),...next[2].map(c=>new Option(c,c)));
+ }
+ if(next)render();
+ if(page==='dash')renderDash();
 }
-window.onhashchange=route;
-$('dashbtn').onclick=()=>{if(location.hash!=='#dashboard'){fromHome=true;location.hash='dashboard'}};
-$('back').onclick=()=>{if(fromHome){fromHome=false;history.back()}else{history.replaceState(null,'',location.pathname);route()}};
+window.onhashchange=()=>{depth=history.state?.depth??depth+1;history.replaceState({depth},'');route();scrollTo(0,0)};
+depth=history.state?.depth??0;history.replaceState({depth},'');
+$('dashbtn').onclick=()=>location.hash='dashboard';
+$('back').onclick=()=>{if(depth>0)history.back();else location.hash=''};
 
 $('search').oninput=render;
 $('city').onchange=$('cat').onchange=render;
-onSnapshot(query(collection(db,'ads'),orderBy('at','desc'),limit(30)),s=>{docs=s.docs;cities();render()},e=>say('Ads load avvaledu: '+e.code));
+onSnapshot(query(collection(db,'ads'),orderBy('at','desc'),limit(50)),s=>{docs=s.docs;cities();render()},e=>say('Could not load ads: '+e.code));
+route();
 </script></body></html>
