@@ -25,12 +25,15 @@ small{color:#666}
 .actions a,.actions button{padding:9px 16px;border-radius:8px;text-decoration:none;font-weight:600}
 .call{background:#0b57d0;color:#fff}
 .wa{background:#146c2e;color:#fff}
+.back{width:100%;margin:12px 0}
+header nav{display:flex;gap:8px}
 </style></head><body>
 <header><div><h1>Chinna Pani</h1>
 <span id="login"><button id="google" class="primary">Google Login</button></span>
-<button id="logout" hidden>Logout</button></div></header>
+<nav><button id="dashbtn" hidden>Na Dashboard</button><button id="logout" hidden>Logout</button></nav></div></header>
 <main>
 <p id="msg" role="status"></p>
+<section id="home">
 <form id="f" class="card" hidden>
  <input name="title" placeholder="Title (e.g. Painter kavali)" maxlength="80" required>
  <select name="category" id="category" aria-label="Category" required><option value="">Category select cheyandi</option></select>
@@ -47,18 +50,26 @@ small{color:#666}
  <select id="city" aria-label="City"><option value="">Anni cities</option></select>
 </div>
 <div id="list"></div>
+</section>
+<section id="dash" hidden>
+ <h2>Na posts</h2>
+ <div id="mine"></div>
+ <h2>Nenu click chesina ads</h2>
+ <div id="seen"></div>
+ <button id="back" class="primary back">← Venakki</button>
+</section>
 </main>
 <script type="module">
 import {initializeApp} from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
 import {getAuth,GoogleAuthProvider,signInWithPopup,onAuthStateChanged,signOut} from "https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js";
-import {getFirestore,collection,addDoc,deleteDoc,doc,query,orderBy,limit,onSnapshot,serverTimestamp} from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
+import {getFirestore,collection,addDoc,deleteDoc,doc,getDoc,where,query,orderBy,limit,onSnapshot,serverTimestamp} from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
 
 const app=initializeApp({apiKey:"AIzaSyCcZDHw8-dMo4qlS-4zut56k2fhq3_0tH8",authDomain:"chinna-pani.firebaseapp.com",projectId:"chinna-pani",storageBucket:"chinna-pani.firebasestorage.app",messagingSenderId:"1047867947134",appId:"1:1047867947134:web:47cc3074afa7970d08c02f"});
 const auth=getAuth(app),db=getFirestore(app),$=id=>document.getElementById(id);
 const say=t=>$('msg').textContent=t;
 const el=(tag,text,cls)=>{const e=document.createElement(tag);if(text)e.textContent=text;if(cls)e.className=cls;return e};
 const key=s=>String(s||'').trim().toLowerCase();
-let user,docs=[];
+let user,docs=[],mine=[],stopMine,fromHome=false,dashRun=0;
 const cats=['Painter','Electrician','Plumber','Driver','Carpenter','Mason','Cook','House cleaning','Other'];
 for(const id of ['category','cat'])cats.forEach(c=>$(id).add(new Option(c,c)));
 
@@ -67,7 +78,12 @@ $('google').onclick=async()=>{
  catch(e){say('Login avvaledu: '+e.code)}
 };
 $('logout').onclick=()=>signOut(auth);
-onAuthStateChanged(auth,u=>{user=u;$('login').hidden=!!u;$('logout').hidden=$('f').hidden=!u;render()});
+onAuthStateChanged(auth,u=>{user=u;$('login').hidden=!!u;$('dashbtn').hidden=$('logout').hidden=$('f').hidden=!u;
+ if(stopMine)stopMine();stopMine=null;mine=[];
+ if(u)stopMine=onSnapshot(query(collection(db,'ads'),where('uid','==',u.uid)),s=>{
+  mine=[...s.docs].sort((a,b)=>(b.data().at?.seconds??Infinity)-(a.data().at?.seconds??Infinity));renderDash()
+ },e=>say('Mee ads load avvaledu: '+e.code));
+ render();route()});
 
 // Photo ni chinnaga chesi text ga marustundi
 async function shrink(file){
@@ -105,6 +121,30 @@ function cities(){
  sel.value=m.has(old)?old:'';
 }
 
+// Click chesina ads ee phone/browser lone save avutayi
+const seenKey=()=>'seen_'+user.uid;
+function getSeen(){try{return JSON.parse(localStorage.getItem(seenKey()))||[]}catch{return[]}}
+function markSeen(id){
+ if(!user||mine.some(d=>d.id===id))return;
+ try{localStorage.setItem(seenKey(),JSON.stringify([id,...getSeen().filter(x=>x!==id)].slice(0,20)))}catch{}
+}
+
+function card(d){
+ const a=d.data(),x=el('article','','card');
+ if(String(a.photo||'').startsWith('data:image/jpeg;base64,')){const i=el('img');i.src=a.photo;i.alt=a.title;i.loading='lazy';x.append(i)}
+ x.append(el('h3',a.title),el('small',[a.category,a.city].filter(Boolean).join(' • ')),el('p',a.details));
+ const row=el('div','','actions');
+ if(/^[6-9]\d{9}$/.test(a.phone)){
+  const call=el('a','Call','call');call.href='tel:+91'+a.phone;
+  const wa=el('a','WhatsApp','wa');wa.href='https://wa.me/91'+a.phone;wa.target='_blank';wa.rel='noopener';
+  row.append(call,wa);
+ }
+ if(user&&a.uid===user.uid){const b=el('button','Delete');
+  b.onclick=()=>{if(confirm('Delete cheyala?'))deleteDoc(doc(db,'ads',d.id)).catch(x=>say('Delete avvaledu: '+x.code))};row.append(b)}
+ x.onclick=e=>{if(!e.target.closest('button'))markSeen(d.id)};
+ x.append(row);return x;
+}
+
 function render(){
  const q=key($('search').value),city=$('city').value,cat=$('cat').value,list=$('list');
  list.textContent='';
@@ -112,20 +152,31 @@ function render(){
   if(cat&&a.category!==cat)return;
   if(city&&key(a.city)!==city)return;
   if(q&&!key(`${a.title} ${a.category||''} ${a.city} ${a.details}`).includes(q))return;
-  const x=el('article','','card');
-  if(String(a.photo||'').startsWith('data:image/jpeg;base64,')){const i=el('img');i.src=a.photo;i.alt=a.title;i.loading='lazy';x.append(i)}
-  x.append(el('h3',a.title),el('small',[a.category,a.city].filter(Boolean).join(' • ')),el('p',a.details));
-  const row=el('div','','actions');
-  if(/^[6-9]\d{9}$/.test(a.phone)){
-   const call=el('a','Call','call');call.href='tel:+91'+a.phone;
-   const wa=el('a','WhatsApp','wa');wa.href='https://wa.me/91'+a.phone;wa.target='_blank';wa.rel='noopener';
-   row.append(call,wa);
-  }
-  if(user&&a.uid===user.uid){const b=el('button','Delete');
-   b.onclick=()=>{if(confirm('Delete cheyala?'))deleteDoc(doc(db,'ads',d.id)).catch(x=>say('Delete avvaledu: '+x.code))};row.append(b)}
-  x.append(row);list.append(x)});
+  list.append(card(d))});
  if(!list.children.length)list.append(el('p','Ads levu.'));
 }
+
+async function renderDash(){
+ const run=++dashRun;
+ if(!user||$('dash').hidden)return;
+ $('mine').replaceChildren(...(mine.length?mine.map(card):[el('p','Meeru inka ads pettaledu.')]));
+ let found=[];
+ try{found=(await Promise.all(getSeen().map(id=>getDoc(doc(db,'ads',id))))).filter(d=>d.exists())}
+ catch(e){say('Ads load avvaledu: '+e.code)}
+ if(run!==dashRun)return;
+ $('seen').replaceChildren(...(found.length?found.map(card):[el('p','Inka ye ad click cheyaledu.')]));
+}
+
+// Dashboard, home madhya maradam (phone back button kuda pani chestundi)
+function route(){
+ const dash=!!user&&location.hash==='#dashboard';
+ $('dash').hidden=!dash;$('home').hidden=dash;say('');
+ if(dash){scrollTo(0,0);renderDash()}
+}
+window.onhashchange=route;
+$('dashbtn').onclick=()=>{if(location.hash!=='#dashboard'){fromHome=true;location.hash='dashboard'}};
+$('back').onclick=()=>{if(fromHome){fromHome=false;history.back()}else{history.replaceState(null,'',location.pathname);route()}};
+
 $('search').oninput=render;
 $('city').onchange=$('cat').onchange=render;
 onSnapshot(query(collection(db,'ads'),orderBy('at','desc'),limit(30)),s=>{docs=s.docs;cities();render()},e=>say('Ads load avvaledu: '+e.code));
