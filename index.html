@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="te-IN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Chinna Pani</title>
-<style>body{font:16px system-ui;max-width:700px;margin:auto;padding:16px}h1{background:#ffd60a;padding:10px}input,textarea,button{font:inherit;padding:8px;margin:4px 0;max-width:100%}form{display:grid}article{border-bottom:1px solid #ccc;padding:8px 0;white-space:pre-wrap}</style></head><body>
+<style>[hidden]{display:none!important}body{font:16px system-ui;max-width:700px;margin:auto;padding:16px}h1{background:#ffd60a;padding:10px}input,textarea,button{font:inherit;padding:8px;margin:4px 0;max-width:100%}form{display:grid}article{border-bottom:1px solid #ccc;padding:8px 0;white-space:pre-wrap}</style></head><body>
 <h1>Chinna Pani</h1>
 <div id="login">
  <input id="phone" placeholder="10 ankela mobile number" inputmode="numeric" maxlength="10">
@@ -45,6 +45,7 @@ onAuthStateChanged(auth,u=>{user=u;$('login').hidden=!!u;$('logout').hidden=$('f
 
 $('f').onsubmit=async e=>{
  e.preventDefault();
+ if(!user)return say('Mundu login avvandi.');
  try{await addDoc(collection(db,'ads'),{...Object.fromEntries(new FormData(e.target)),uid:user.uid,at:serverTimestamp()});e.target.reset();say('Ad post ayyindi.')}
  catch(x){say('Post avvaledu: '+x.code)}
 };
